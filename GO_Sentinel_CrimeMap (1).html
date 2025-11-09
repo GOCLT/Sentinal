@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>GÖ Sentinel Crime Map – Charlotte Region</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+<style>
+  body, html { margin: 0; padding: 0; height: 100%; background-color: #000; color: #fff; font-family: Helvetica, Arial, sans-serif; }
+  #banner { background-color: #111; color: #ffcc00; text-align: center; padding: 12px; font-size: 18px; font-weight: bold; }
+  #map { height: calc(100% - 80px); }
+  #legend { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); color: #fff; padding: 10px; border-radius: 6px; font-size: 13px; }
+  .legend-item { display: flex; align-items: center; margin-bottom: 4px; }
+  .legend-color { width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; }
+</style>
+</head>
+<body>
+  <div id="banner">🛰️ GÖ Sentinel Crime Intelligence – Charlotte / Huntersville / Lake Norman</div>
+  <div id="map"></div>
+  <div id="legend">
+    <div class="legend-item"><div class="legend-color" style="background:#00cc66;"></div> A (Safer)</div>
+    <div class="legend-item"><div class="legend-color" style="background:#99cc00;"></div> B</div>
+    <div class="legend-item"><div class="legend-color" style="background:#ffcc00;"></div> C</div>
+    <div class="legend-item"><div class="legend-color" style="background:#ff6600;"></div> D</div>
+    <div class="legend-item"><div class="legend-color" style="background:#ff3333;"></div> F (Higher Crime)</div>
+  </div>
+
+<script>
+const apiKey = "11095|BypKiYI05CMCKNZ401tTX9qj4y8a4xMXGEoiPPa4"; // replace with your API key
+const zips = [
+  {zip:"28202", name:"Uptown Charlotte", lat:35.2271, lon:-80.8431},
+  {zip:"28078", name:"Huntersville", lat:35.4107, lon:-80.8429},
+  {zip:"28117", name:"Lake Norman / Mooresville", lat:35.5849, lon:-80.8256}
+];
+
+const map = L.map('map').setView([35.35,-80.84], 10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution:'© OpenStreetMap contributors'
+}).addTo(map);
+
+function colorGrade(g) {
+  if (g==="A"||g==="A+") return "#00cc66";
+  if (g==="B"||g==="B+") return "#99cc00";
+  if (g==="C"||g==="C+") return "#ffcc00";
+  if (g==="D"||g==="D+") return "#ff6600";
+  return "#ff3333";
+}
+
+async function fetchGrades() {
+  for (const area of zips) {
+    try {
+      const res = await fetch(`https://zylalabs.com/api/824/crime+data+by+zipcode+api/583/get+crime+rates+by+zip?zip=${area.zip}`, {
+        headers:{'Authorization':'Bearer ' + apiKey}
+      });
+      const data = await res.json();
+      const grade = data.Overall["Overall Crime Grade"];
+      L.circle([area.lat, area.lon], {
+        color: colorGrade(grade),
+        fillColor: colorGrade(grade),
+        fillOpacity: 0.5,
+        radius: 7000
+      }).addTo(map).bindPopup(`<b>${area.name}</b><br>ZIP: ${area.zip}<br>Crime Grade: ${grade}`);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
+fetchGrades();
+</script>
+</body>
+</html>
